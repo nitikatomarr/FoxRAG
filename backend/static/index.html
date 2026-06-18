@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>FoxRAG</title>
+  <!-- basic page for my RAG project -->
+</head>
+<body>
+
+  <h1>FoxRAG</h1>
+  <p>Upload a PDF and ask questions about it.</p>
+
+  <hr>
+
+  <h3>Upload PDF</h3>
+  <input type="file" id="pdfFile" accept=".pdf">
+  <button onclick="uploadPdf()">Upload</button>
+  <p id="uploadMsg"></p>
+
+  <hr>
+
+  <h3>Ask a question</h3>
+  <input type="text" id="questionBox" size="50" placeholder="What is FoxRAG?">
+  <button onclick="askQuestion()">Ask</button>
+  <p id="loadingMsg"></p>
+
+  <h4>Answer:</h4>
+  <p id="answerBox"></p>
+
+  <h4>Sources:</h4>
+  <p id="sourcesBox"></p>
+
+  <script>
+    // upload pdf to /ingest
+    function uploadPdf() {
+      var fileInput = document.getElementById("pdfFile");
+      var file = fileInput.files[0];
+
+      if (!file) {
+        document.getElementById("uploadMsg").innerText = "pick a file first";
+        return;
+      }
+
+      document.getElementById("uploadMsg").innerText = "uploading...";
+
+      var formData = new FormData();
+      formData.append("file", file);
+
+      fetch("/ingest", {
+        method: "POST",
+        body: formData
+      })
+      .then(function(response) {
+        return response.json();
+      })
+      .then(function(data) {
+        if (data.message) {
+          document.getElementById("uploadMsg").innerText = data.message;
+        } else if (data.error) {
+          document.getElementById("uploadMsg").innerText = data.error;
+        }
+      })
+      .catch(function(err) {
+        document.getElementById("uploadMsg").innerText = "error: " + err;
+      });
+    }
+
+    // send question to /query
+    function askQuestion() {
+      var question = document.getElementById("questionBox").value;
+
+      if (question == "") {
+        document.getElementById("loadingMsg").innerText = "type a question";
+        return;
+      }
+
+      document.getElementById("loadingMsg").innerText = "waiting for answer...";
+      document.getElementById("answerBox").innerText = "";
+      document.getElementById("sourcesBox").innerText = "";
+
+      fetch("/query", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ question: question })
+      })
+      .then(function(response) {
+        return response.json();
+      })
+      .then(function(data) {
+        document.getElementById("loadingMsg").innerText = "";
+        document.getElementById("answerBox").innerText = data.answer;
+
+        if (data.citations) {
+          document.getElementById("sourcesBox").innerText = data.citations.join(", ");
+        }
+      })
+      .catch(function(err) {
+        document.getElementById("loadingMsg").innerText = "error - is the server running?";
+      });
+    }
+  </script>
+
+</body>
+</html>

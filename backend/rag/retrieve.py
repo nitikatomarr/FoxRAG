@@ -1,10 +1,12 @@
-import sys
 import faiss
 import json
 import os
 from rag.model import model
 
-def retrieve(query: str, k: int = 4) -> list[dict]:
+MIN_SCORE = 0.15
+
+
+def retrieve(query: str, k: int = 3) -> list[dict]:
     index = faiss.read_index("index.faiss")
     with open("chunks.json") as f:
         chunks = json.load(f)
@@ -20,13 +22,5 @@ def retrieve(query: str, k: int = 4) -> list[dict]:
         {"text": chunks[i]["text"], "page": chunks[i]["page"],
          "source": chunks[i]["source"], "score": float(s)}
         for s, i in zip(scores[0], indices[0])
+        if s >= MIN_SCORE
     ]
-
-# Run 
-if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Usage: python ingest.py <path_to_pdf>")
-        sys.exit(1)
-
-    ingest_pdf(sys.argv[1])
-
